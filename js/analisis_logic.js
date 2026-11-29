@@ -3,6 +3,7 @@
 import { propNorm, propParseFechaHora } from './propuestas_logic.js';
 
 const DIA_MS = 864e5;
+const localDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const diasEntre = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / DIA_MS);
 const GENERICOS = new Set(['cliente', 'piston', 'sin', 'nombre', 'nn', 'na']);
 const tokens = n => propNorm(n).split(' ').filter(t => t.length >= 2 && !GENERICOS.has(t));
@@ -108,6 +109,63 @@ function anClientesEnRiesgo(citas, hoy, { factor = 1.5, perdidoDias = 180, minFr
   }
   const orden = (a, b) => b.visitas - a.visitas || b.atraso - a.atraso;
   return { riesgo: riesgo.sort(orden), perdidos: perdidos.sort(orden), nuevosSinVolver: nuevosSinVolver.sort((a, b) => a.diasSinVenir - b.diasSinVenir), activos };
+}
+
+// ---------- 1b. Clientes recuperados ----------
+// Recorre la historia de cada cliente y busca las veces que "cayó" en una de las listas de riesgo
+// (mismo criterio que anClientesEnRiesgo, calculado con las visitas que tenía hasta ese momento)
+// y después volvió. Sirve para saber cuántos vuelven solos, cuánto se demoran y si el contacto ayuda.
+//   tipo 'riesgo'  : venía seguido y pasó 1,5× su frecuencia
+//   tipo 'perdido' : pasó más de 6 meses (o 3× su frecuencia)
+//   tipo 'nuevo'   : vino una vez y pasaron 30 días o más
+// Devuelve las vueltas cuyo regreso cae entre "desde" y "hoy", y la tasa de recuperación de los que
+// entraron en riesgo en ese período (incluye a los que siguen sin volver).
+function anRecuperados(citas, hoy, { desde = null, factor = 1.5, perdidoDias = 180, minFrecuencia = 14, nuevoDias = 30, seguimiento = {} } = {}) {
+  const sumar = (f, d) => localDate(new Date(new Date(f + 'T12:00:00').getTime() + d * DIA_MS));
+  const volvieron = [], entraron = { riesgo: [0, 0], nuevo: [0, 0] }; // [entraron a la lista, volvieron] (perdidos cuentan como riesgo: entraron por ahí)
+  for (const v of anVisitas(citas)) {
+    const f = v.fechas;
+    for (let i = 1; i <= f.length; i++) {
+      const antes = f[i - 1], vuelta = f[i] || null; // vuelta null = todavía no vuelve
+      const gaps = f.slice(1, i).map((x, j) => diasEntre(f[j], x));
+      let tipo, frecuencia = null, umbral;
+      if (!gaps.length) { tipo = 'nuevo'; umbral = nuevoDias; }
+      else { frecuencia = Math.max(minFrecuencia, Math.round(mediana(gaps))); umbral = Math.floor(factor * frecuencia) + 1; tipo = 'riesgo'; }
+      const ausencia = diasEntre(antes, vuelta || hoy);
+      if (ausencia < umbral) continue; // nunca estuvo en riesgo en esta pausa
+      if (frecuencia !== null && ausencia > Math.max(perdidoDias, 3 * frecuencia)) tipo = 'perdido';
+      const entro = sumar(antes, umbral); // día en que apareció en la lista de riesgo
+      const grupo = tipo === 'nuevo' ? 'nuevo' : 'riesgo';
+      if (!desde || entro >= desde) { entraron[grupo][0]++; if (vuelta) entraron[grupo][1]++; }
+      if (!vuelta || (desde && vuelta < desde)) continue;
+      const citaAntes = [...v.citas].reverse().find(c => c.fecha === antes);
+      const citaVuelta = v.citas.find(c => c.fecha === vuelta);
+      const seg = seguimiento[v.key];
+      const contacto = seg?.contactado_en && String(seg.contactado_en).slice(0, 10);
+      const contactado = contacto && contacto >= antes && contacto <= vuelta ? contacto : null;
+      volvieron.push({
+        key: v.key, nombre: v.nombre, telefono: v.telefono, tipo, visitasAntes: i, frecuencia,
+        ultimaAntes: antes, volvio: vuelta, ausencia, diasEnRiesgo: diasEntre(entro, vuelta), entroEnRiesgo: entro,
+        barberoAntes: citaAntes?.prestador || '', barberoVuelta: citaVuelta?.prestador || '',
+        mismoBarbero: propNorm(citaAntes?.prestador) === propNorm(citaVuelta?.prestador),
+        servicioVuelta: citaVuelta?.servicio || '', contactado, diasContactoAVuelta: contactado ? diasEntre(contactado, vuelta) : null,
+      });
+    }
+  }
+  volvieron.sort((a, b) => b.volvio.localeCompare(a.volvio) || b.visitasAntes - a.visitasAntes);
+  const tasa = ([e, r]) => ({ entraron: e, volvieron: r, pct: e ? r / e : null });
+  const med = xs => xs.length ? mediana(xs) : null;
+  return {
+    volvieron,
+    porTipo: Object.fromEntries(['riesgo', 'perdido', 'nuevo'].map(t => [t, volvieron.filter(x => x.tipo === t).length])),
+    tasa: { riesgo: tasa(entraron.riesgo), nuevo: tasa(entraron.nuevo) },
+    medianaAusencia: med(volvieron.filter(x => x.tipo !== 'nuevo').map(x => x.ausencia)),
+    medianaEnRiesgo: med(volvieron.filter(x => x.tipo !== 'nuevo').map(x => x.diasEnRiesgo)),
+    medianaNuevo: med(volvieron.filter(x => x.tipo === 'nuevo').map(x => x.ausencia)),
+    pctMismoBarbero: volvieron.length ? volvieron.filter(x => x.mismoBarbero).length / volvieron.length : null,
+    contactados: volvieron.filter(x => x.contactado).length,
+    medianaContacto: med(volvieron.filter(x => x.contactado).map(x => x.diasContactoAVuelta)),
+  };
 }
 
 // ---------- 2. Retención de clientes nuevos ----------
@@ -252,4 +310,4 @@ function anMargen(ventas, getnet, servicios, productos, gastos = [], { comisionP
   };
 }
 
-export { anAsignarClientes, anClaveCita, anDuracion, anClientesEnRiesgo, anMargen, anOcupacion, anParseAgendaCompleta, anRetencion, anTasasGetnet, anTel, anVisitas };
+export { anAsignarClientes, anClaveCita, anDuracion, anClientesEnRiesgo, anMargen, anOcupacion, anParseAgendaCompleta, anRecuperados, anRetencion, anTasasGetnet, anTel, anVisitas };

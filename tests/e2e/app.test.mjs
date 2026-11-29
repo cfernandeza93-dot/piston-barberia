@@ -189,6 +189,10 @@ test('Análisis: clientes en riesgo, retención, ocupación, margen y totales', 
   assert.ok(!/Cliente Activo/.test(txt.split('Vinieron una vez')[0]), 'el cliente activo no está en riesgo');
   assert.ok(await page.locator('#anContenido a[href^="https://wa.me/56911112222"]').count() >= 1, 'link de WhatsApp');
 
+  await page.click('button:has-text("Recuperados")');
+  await page.waitForSelector('#anContenido >> text=¿Cuánto se demoran en volver?');
+  assert.match(await page.textContent('#anContenido'), /Tasa de recuperación/);
+
   await page.click('button:has-text("Retención")');
   await page.waitForSelector('#anContenido >> text=Retención por barbero');
   txt = await page.textContent('#anContenido');

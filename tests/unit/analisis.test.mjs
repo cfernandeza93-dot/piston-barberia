@@ -113,3 +113,31 @@ test('lee el reporte completo de AgendaPro con teléfono, origen y estado', () =
   assert.equal(c[1].servicio, 'Corte de Cabello y Cejas (Perfilado)');
   assert.notEqual(A.anClaveCita(c[0]), A.anClaveCita(c[1]));
 });
+
+test('recuperados: quién estuvo en riesgo y volvió, y cuánto se demoró', () => {
+  const cs = [
+    // E: cada 14 días, luego 40 días sin venir (entra en riesgo al día 22) y vuelve; lo contactamos 5 días antes
+    ...[120, 106, 92, 78].map(d => cita(d, 'Esteban Vuelve', '955556666')), cita(38, 'Esteban Vuelve', '955556666', 'Hugo Jaramillo'),
+    // F: una visita hace 100 días y vuelve hace 40 (60 días después)
+    cita(100, 'Fede Nuevo', '966667777'), cita(40, 'Fede Nuevo', '966667777'),
+    // G: cada 14 días y vuelve a los 18 (no alcanzó a estar en riesgo)
+    ...[60, 46, 32, 14].map(d => cita(d, 'Gabriel Normal', '977778888')),
+    // H: cada 14 días, hace 30 que no viene: está en riesgo y no ha vuelto
+    ...[72, 58, 44, 30].map(d => cita(d, 'Hector Sigue', '988889999')),
+  ];
+  const r = A.anRecuperados(cs, HOY, { desde: haceDias(90), seguimiento: { 'tel:55556666': { contactado_en: haceDias(43) } } });
+  const e = r.volvieron.find(x => x.nombre === 'Esteban Vuelve');
+  assert.ok(e, 'Esteban estuvo en riesgo y volvió');
+  assert.equal(e.tipo, 'riesgo');
+  assert.equal(e.frecuencia, 14);
+  assert.equal(e.ausencia, 40);
+  assert.equal(e.diasEnRiesgo, 18, 'entró a la lista a los 22 días (1,5 × 14 = 21) y volvió a los 40');
+  assert.equal(e.mismoBarbero, false);
+  assert.equal(e.contactado, haceDias(43));
+  assert.equal(e.diasContactoAVuelta, 5);
+  const f = r.volvieron.find(x => x.nombre === 'Fede Nuevo');
+  assert.equal(f?.tipo, 'nuevo'); assert.equal(f.ausencia, 60);
+  assert.ok(!r.volvieron.some(x => x.nombre === 'Gabriel Normal'), 'volver a los 18 días no es recuperarlo');
+  assert.ok(!r.volvieron.some(x => x.nombre === 'Hector Sigue'), 'el que no ha vuelto no aparece');
+  assert.deepEqual(r.tasa.riesgo, { entraron: 3, volvieron: 1, pct: 1 / 3 }, 'Esteban volvió una vez y ya está en riesgo de nuevo; Héctor no ha vuelto');
+});
