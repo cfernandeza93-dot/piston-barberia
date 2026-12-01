@@ -31,9 +31,12 @@ async function guardarAgendaCitas(aoa, archivo) {
   return { total: filas.length, desde: fechas[0], hasta: fechas[fechas.length - 1] };
 }
 
-let cache = null;
+// Se guarda en memoria para no pedir 12 mil citas cada vez que se cambia de vista,
+// pero se vuelve a pedir si pasaron más de 2 minutos (así aparecen las cargas nuevas sin recargar la página).
+let cache = null, cacheEn = 0;
 async function cargarAgendaCitas(forzar = false) {
-  if (cache && !forzar) return cache;
+  if (cache && !forzar && Date.now() - cacheEn < 120000) return cache;
+  cacheEn = Date.now();
   cache = await traerTodo(() => sb.from('agenda_citas')
     .select('fecha,hora,cliente,telefono,email,servicio,precio,prestador,estado,pagada,origen').order('fecha').order('hora').order('clave'));
   return cache;

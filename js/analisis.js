@@ -108,11 +108,13 @@ async function loadAnalisis() {
   try {
     if (anState.vista === 'margen') await renderMargen();
     else {
-      const citas = await cargarAgendaCitas();
+      const citas = await cargarAgendaCitas(anState.recargar);
+      anState.recargar = false;
       anCitas = citas;
       if (anState.vista === 'riesgo' || anState.vista === 'recuperados') await cargarSeguimiento();
       const fuente = document.getElementById('anFuente');
-      if (fuente) fuente.textContent = citas.length ? `${citas.length.toLocaleString('es-CL')} citas de AgendaPro, hasta el ${fechaCorta(citas[citas.length - 1].fecha)}` : '';
+      const ultAtendida = [...citas].reverse().find(c => c.estado === 'Asiste')?.fecha;
+      if (fuente) fuente.innerHTML = citas.length ? `${citas.length.toLocaleString('es-CL')} citas de AgendaPro · atendidas hasta el ${fechaCorta(ultAtendida || citas[citas.length - 1].fecha)} <a href="#" style="margin-left:4px" title="Volver a leer las citas desde la base" onclick="window._bridge.anRecargar();return false">↻</a>` : '';
       if (!citas.length) {
         document.getElementById('anContenido').innerHTML = `<div class="card" style="text-align:center;padding:30px;color:#64748B">Todavía no hay citas de AgendaPro cargadas. Descarga el reporte de reservas de AgendaPro (idealmente desde el inicio) y súbelo con <b>📥 Actualizar citas AgendaPro</b>.</div>`;
       } else if (anState.vista === 'riesgo') renderRiesgo(citas);
@@ -406,6 +408,7 @@ async function anImportar(input) {
 
 window._bridge.anVista = v => { anState.vista = v; loadAnalisis(); };
 window._bridge.anSet = (k, v) => { anState[k] = v; loadAnalisis(); };
+window._bridge.anRecargar = () => { anState.recargar = true; anSeg = null; loadAnalisis(); };
 window._bridge.anExportar = exportar;
 window._bridge.anExportarRec = exportarRec;
 window._bridge.anImportar = anImportar;
