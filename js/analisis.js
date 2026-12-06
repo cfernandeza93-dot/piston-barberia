@@ -17,7 +17,7 @@ function linkWsp(tel, nombre, idx) {
   if (d.length === 8) d = '569' + d; else if (d.length === 9 && d[0] === '9') d = '56' + d;
   if (d.length < 11) return esc(tel || '');
   const primer = String(nombre || '').trim().split(/\s+/)[0] || '';
-  const txt = encodeURIComponent(`Hola ${primer.charAt(0).toUpperCase() + primer.slice(1).toLowerCase()}! Te escribimos de Píston Barbería 💈 Hace tiempo que no te vemos, ¿te agendamos tu próximo corte?`);
+  const txt = encodeURIComponent(`¡Hola ${primer.charAt(0).toUpperCase() + primer.slice(1).toLowerCase()}! Te escribimos de Píston Barbería. Hace tiempo que no te vemos, ¿te agendamos tu próximo corte?`);
   const reg = idx === undefined ? '' : ` onclick="window._bridge.anContactado(${idx})"`;
   return `<a href="https://wa.me/${d}?text=${txt}" target="_blank" rel="noopener" title="Escribir por WhatsApp (queda registrado como contactado hoy)"${reg}>💬 ${esc(tel)}</a>`;
 }
