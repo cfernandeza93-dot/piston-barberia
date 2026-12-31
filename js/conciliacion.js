@@ -78,7 +78,7 @@ function renderConciliacion(){
             <td>${v.fecha||''}</td>
             <td>${(v.barbero_nombre||'').split(' ')[0]}</td>
             <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${v.servicio_producto||''}</td>
-            <td>${fmtCLP(v.monto)}</td><td>${fmtCLP(v.propina)}</td><td>${fmtCLP(v.total)}</td>
+            <td>${fmtCLP(montoNeto(v))}${v.descuento?`<div style="font-size:10px;color:#64748B">${fmtCLP(v.monto)} − desc. ${fmtCLP(v.descuento)}</div>`:''}</td><td>${fmtCLP(v.propina)}</td><td>${fmtCLP(v.total)}</td>
             <td style="font-family:monospace;font-size:11px">${v.cod_autorizacion||'—'}</td>
           </tr>`).join('')}
       </tbody>
@@ -189,6 +189,8 @@ function parseHoraGetnet(v, horaAparte){
   return m?`${m[1].padStart(2,'0')}:${m[2]}:${m[3]||'00'}`:null;
 }
 
+// GetNet cobra el monto ya con el descuento aplicado
+function montoNeto(v){ return (v.monto||0)-(v.descuento||0); }
 function normCod(v){ return String(v||'').trim().replace(/^0+/,''); }
 function normFecha(v){ return String(v||'').split('T')[0]; }
 function concilKey(cod, fecha){ return normCod(cod)+'|'+normFecha(fecha); }
@@ -227,8 +229,7 @@ function runConciliacion(){
     const codN=normCod(r.cod);
     const vsys=ventasByCodFecha[key];
     if(!vsys){ missing++; return{...r,codN,estado:'FALTANTE EN SISTEMA',montoSys:null,propinaSys:null,totalSys:null,vsys:null}; }
-    // GetNet cobra el monto ya con el descuento aplicado
-    const montoSys=vsys.reduce((s,v)=>s+(v.monto||0)-(v.descuento||0),0);
+    const montoSys=vsys.reduce((s,v)=>s+montoNeto(v),0);
     const propinaSys=vsys.reduce((s,v)=>s+(v.propina||0),0);
     const totalSys=vsys.reduce((s,v)=>s+(v.total||0),0);
     if(Math.abs(r.monto-montoSys)>0||Math.abs(r.propina-propinaSys)>0){ diffs++; return{...r,codN,estado:'DIFERENCIA',montoSys,propinaSys,totalSys,vsys}; }
@@ -238,7 +239,7 @@ function runConciliacion(){
   // Sin GetNet: ventas cuya clave cod+fecha no aparece en GetNet
   const sinGetNet=Object.entries(ventasByCodFecha).filter(([k])=>!getnetKeys.has(k)).map(([k,vs])=>({
     cod:normCod(vs[0].cod_autorizacion),codN:normCod(vs[0].cod_autorizacion),estado:'EN SISTEMA SIN GETNET',
-    monto:vs.reduce((s,v)=>s+(v.monto||0),0),propina:vs.reduce((s,v)=>s+(v.propina||0),0),
+    monto:vs.reduce((s,v)=>s+montoNeto(v),0),propina:vs.reduce((s,v)=>s+(v.propina||0),0),
     total:vs.reduce((s,v)=>s+(v.total||0),0),montoSys:null,propinaSys:null,totalSys:null,vsys:vs,
     fecha:vs[0].fecha,marca:'—'
   }));
@@ -246,7 +247,7 @@ function runConciliacion(){
   // Ventas sin cod como fila especial en tabla
   const sinCodEntradas = sinCodRows.map(v=>({
     cod:'(sin código)',codN:'',estado:'SIN COD. AUTH',
-    monto:v.monto,propina:v.propina,total:v.total,montoSys:null,propinaSys:null,totalSys:null,
+    monto:montoNeto(v),propina:v.propina,total:v.total,montoSys:null,propinaSys:null,totalSys:null,
     fecha:v.fecha,marca:'—',vsys:[v]
   }));
 

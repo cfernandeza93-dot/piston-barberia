@@ -256,3 +256,26 @@ test('Análisis: seguimiento de clientes (comentario, no contactar, WhatsApp reg
   assert.deepEqual(errores, []);
   await page.close();
 });
+
+test('Conciliación: una venta con descuento se compara con el monto ya descontado', async () => {
+  const { page, errores } = await abrir();
+  await page.evaluate(() => {
+    const v = window.__db.ventas.find(x => x.cod_autorizacion === '100003');
+    v.descuento = 1600; v.total = 14400;
+    const g = window.__db.getnet_transacciones.find(x => x.cod_aut === '100003');
+    g.valor_venta = 14400; g.valor_transaccion = 14400;
+  });
+  await page.click('.tab-btn:has-text("Conciliación")');
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window._bridge.concilSetAnio(2026));
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window._bridge.concilSetMes(11));
+  await page.waitForSelector('#concilTablaWrap tr:has-text("100003")');
+  const txt = await page.textContent('#concilTablaWrap tr:has-text("100003")');
+  assert.match(txt, /OK/);
+  assert.equal((txt.match(/14\.400/g) || []).length, 4, txt); // monto y total, GetNet y sistema
+  assert.doesNotMatch(txt, /16\.000/);
+  assert.match(await page.textContent('tr:has(td:text-is("100003")):has-text("desc.")'), /14\.400/);
+  assert.deepEqual(errores, []);
+  await page.close();
+});
