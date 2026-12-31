@@ -227,7 +227,8 @@ function runConciliacion(){
     const codN=normCod(r.cod);
     const vsys=ventasByCodFecha[key];
     if(!vsys){ missing++; return{...r,codN,estado:'FALTANTE EN SISTEMA',montoSys:null,propinaSys:null,totalSys:null,vsys:null}; }
-    const montoSys=vsys.reduce((s,v)=>s+(v.monto||0),0);
+    // GetNet cobra el monto ya con el descuento aplicado
+    const montoSys=vsys.reduce((s,v)=>s+(v.monto||0)-(v.descuento||0),0);
     const propinaSys=vsys.reduce((s,v)=>s+(v.propina||0),0);
     const totalSys=vsys.reduce((s,v)=>s+(v.total||0),0);
     if(Math.abs(r.monto-montoSys)>0||Math.abs(r.propina-propinaSys)>0){ diffs++; return{...r,codN,estado:'DIFERENCIA',montoSys,propinaSys,totalSys,vsys}; }
