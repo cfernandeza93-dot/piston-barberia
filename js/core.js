@@ -29,6 +29,14 @@ function fmtCLP(n){return '$'+fmt(n)}
 // y después de las 21:00 en Chile devuelve la fecha del día siguiente.
 function localISODate(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function today(){return localISODate(new Date())}
+// Años para los selectores: desde el primero con datos hasta el actual, sin depender de lo que
+// esté cargado (si no, al empezar un año nuevo no se podía volver al anterior).
+const ANIO_INICIAL=2026;
+function listaAnios(...extra){
+  const s=new Set(extra.flat().map(Number).filter(Boolean));
+  for(let y=ANIO_INICIAL;y<=new Date().getFullYear();y++) s.add(y);
+  return [...s].sort((a,b)=>b-a);
+}
 function pad(n){return String(n).padStart(2,'0')}
 
 async function loadCatalogos(){
@@ -84,4 +92,4 @@ async function getXLSX(){
   return XLSX_LIB;
 }
 
-export { DIAS_ES, LOGIN_EMAIL, MESES, barberos, descargarRespaldo, fmtCLP, getXLSX, hideOverlay, loadCatalogos, localISODate, productos, sb, servicios, showOverlay, toast, today };
+export { DIAS_ES, LOGIN_EMAIL, MESES, barberos, descargarRespaldo, fmtCLP, getXLSX, hideOverlay, listaAnios, loadCatalogos, localISODate, productos, sb, servicios, showOverlay, toast, today };

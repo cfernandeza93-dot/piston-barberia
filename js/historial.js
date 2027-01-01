@@ -1,5 +1,5 @@
 // Pestaña Historial
-import { DIAS_ES, MESES, barberos, fmtCLP, hideOverlay, loadCatalogos, sb, servicios, showOverlay, toast, today } from './core.js';
+import { DIAS_ES, MESES, barberos, fmtCLP, hideOverlay, listaAnios, loadCatalogos, sb, servicios, showOverlay, toast, today } from './core.js';
 import { normCod, normFecha } from './conciliacion.js';
 import { traerTodo } from './agenda.js';
 
@@ -64,7 +64,7 @@ function renderHistorial(){
     });
   }
 
-  const anios=[...new Set(hData.map(v=>v.anio))].sort((a,b)=>b-a);
+  const anios=listaAnios(hData.map(v=>v.anio));
   const bNombres=[...new Set(hData.map(v=>v.barbero_nombre))].filter(Boolean).sort();
   const bOpts=barberos.map(b=>`<option value="${b.id}" data-nombre="${b.nombre}">${b.nombre}</option>`).join('');
   const sOpts=servicios.map(s=>`<option value="${s.nombre}">${s.nombre}</option>`).join('');

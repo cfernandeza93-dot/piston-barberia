@@ -1,5 +1,5 @@
 // Análisis → sub-pestaña "Totales" (el análisis que existía antes)
-import { MESES, fmtCLP, hideOverlay, sb, showOverlay } from './core.js';
+import { MESES, fmtCLP, hideOverlay, listaAnios, sb, showOverlay } from './core.js';
 
 // ============ ANÁLISIS ============
 let analisisFiltros = { anio: new Date().getFullYear(), mes: 0 };
@@ -31,7 +31,7 @@ function renderAnalisis(ventasAll){
     ? ventasAll.filter(v=>v.n_mes==analisisFiltros.mes)
     : ventasAll;
 
-  const anios=[...new Set(ventasAll.map(v=>v.anio).filter(Boolean))].sort((a,b)=>b-a);
+  const anios=listaAnios(analisisFiltros.anio);
   const anioOpts=anios.map(a=>`<option value="${a}" ${analisisFiltros.anio==a?'selected':''}>${a}</option>`).join('');
   const mesOpts=MESES.map((m,i)=>`<option value="${i+1}" ${analisisFiltros.mes==i+1?'selected':''}>${m}</option>`).join('');
 

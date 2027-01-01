@@ -1,5 +1,5 @@
 // Pestaña Arqueo de Caja
-import { MESES, fmtCLP, hideOverlay, sb, showOverlay, toast } from './core.js';
+import { MESES, fmtCLP, hideOverlay, listaAnios, sb, showOverlay, toast } from './core.js';
 
 // ============ ARQUEO DE CAJA ============
 let arqueoFiltros = { anio: new Date().getFullYear(), mes: new Date().getMonth()+1 };
@@ -24,9 +24,7 @@ async function loadArqueo(){
 function renderArqueo(ventas, gastos){
   const aniosV = ventas.map(v=>v.anio).filter(Boolean);
   const aniosG = gastos.map(g=>g.fecha?Number(g.fecha.split('-')[0]):null).filter(Boolean);
-  const anios  = [...new Set([...aniosV,...aniosG])].sort((a,b)=>b-a);
-  if(!anios.length) anios.push(new Date().getFullYear());
-  if(!anios.includes(arqueoFiltros.anio)) arqueoFiltros.anio = anios[0];
+  const anios  = listaAnios(arqueoFiltros.anio, aniosV, aniosG);
 
   const vMes = ventas.filter(v=>v.anio==arqueoFiltros.anio && v.n_mes==arqueoFiltros.mes);
   const gMes = gastos.filter(g=>{

@@ -1,5 +1,5 @@
 // Pestaña Liquidación
-import { MESES, barberos, fmtCLP, hideOverlay, loadCatalogos, sb, servicios, showOverlay, toast } from './core.js';
+import { MESES, barberos, fmtCLP, hideOverlay, listaAnios, loadCatalogos, sb, servicios, showOverlay, toast } from './core.js';
 
 // ============ LIQUIDACIÓN DE PAGOS ============
 const PW_LIQ = 'Pi$t0n2590';
@@ -58,7 +58,7 @@ function renderLiquidacion(){
   // Barberos activos en el mes (sin PISTON)
   const barbNombres = [...new Set(vMes.map(v=>v.barbero_nombre).filter(n=>n&&!n.toUpperCase().includes('PISTON')))].sort();
 
-  const anios = [...new Set(liqVentas.map(v=>v.anio).filter(Boolean))].sort((a,b)=>b-a);
+  const anios = listaAnios(liqFiltros.anio);
   const anioOpts = anios.map(a=>`<option value="${a}" ${liqFiltros.anio==a?'selected':''}>${a}</option>`).join('');
   const mesOpts  = MESES.map((m,i)=>`<option value="${i+1}" ${liqFiltros.mes==i+1?'selected':''}>${m}</option>`).join('');
 

@@ -1,5 +1,5 @@
 // Pestaña Conciliación (GetNet)
-import { MESES, fmtCLP, getXLSX, hideOverlay, sb, showOverlay, toast } from './core.js';
+import { MESES, fmtCLP, getXLSX, hideOverlay, listaAnios, sb, showOverlay, toast } from './core.js';
 
 // ============ CONCILIACIÓN ============
 let concilState = { mes: new Date().getMonth()+1, anio: new Date().getFullYear(), ventasTK:[], getnetRows:[], resultados:[] };
@@ -21,8 +21,7 @@ async function loadConciliacion(){
 }
 
 function renderConciliacion(){
-  const anios = [...new Set(concilState.ventasTK.map(v=>v.anio).filter(Boolean))].sort((a,b)=>b-a);
-  if(!anios.length) anios.push(new Date().getFullYear());
+  const anios = listaAnios(concilState.anio);
   const anioOpts = anios.map(a=>`<option value="${a}" ${concilState.anio==a?'selected':''}>${a}</option>`).join('');
   const mesOpts  = MESES.map((m,i)=>`<option value="${i+1}" ${concilState.mes==i+1?'selected':''}>${m}</option>`).join('');
   const tieneGetnet = concilState.getnetRows.length > 0;

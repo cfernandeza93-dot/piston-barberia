@@ -1,5 +1,5 @@
 // Pestaña Gastos
-import { MESES, barberos, fmtCLP, hideOverlay, loadCatalogos, sb, showOverlay, toast, today } from './core.js';
+import { MESES, barberos, fmtCLP, hideOverlay, listaAnios, loadCatalogos, sb, showOverlay, toast, today } from './core.js';
 
 // ============ GASTOS ============
 let gastoData=[];
@@ -22,8 +22,7 @@ function renderGastos(){
   const bOpts=barberos.map(b=>`<option value="${b.nombre}">${b.nombre}</option>`).join('');
 
   // Años disponibles en los datos
-  const aniosDisp=[...new Set(gastoData.map(g=>g.fecha?Number(g.fecha.split('-')[0]):null).filter(Boolean))].sort((a,b)=>b-a);
-  if(!aniosDisp.length) aniosDisp.push(new Date().getFullYear());
+  const aniosDisp=listaAnios(gastoFiltros.anio, gastoData.map(g=>g.fecha?g.fecha.split('-')[0]:null));
   const anioOpts=aniosDisp.map(a=>`<option value="${a}" ${gastoFiltros.anio==a?'selected':''}>${a}</option>`).join('');
   const mesOpts=MESES.map((m,i)=>`<option value="${i+1}" ${gastoFiltros.mes==i+1?'selected':''}>${m}</option>`).join('');
 

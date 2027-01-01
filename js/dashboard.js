@@ -1,5 +1,5 @@
 // Pestaña Dashboard
-import { MESES, fmtCLP, hideOverlay, loadCatalogos, productos, sb, servicios, showOverlay } from './core.js';
+import { MESES, fmtCLP, hideOverlay, listaAnios, loadCatalogos, productos, sb, servicios, showOverlay } from './core.js';
 
 // ============ DASHBOARD ============
 let dshFilters={anio:new Date().getFullYear(),mes:new Date().getMonth()+1};
@@ -15,9 +15,7 @@ async function loadDashboard(){
   const {data:gastos} = await sb.from('gastos').select('*').range(0,4999);
   hideOverlay();
 
-  // Años disponibles — consultamos aparte para el selector
-  const {data:aniosData} = await sb.from('ventas').select('anio').range(0,4999);
-  const anios=[...new Set((aniosData||[]).map(v=>v.anio).filter(Boolean))].sort((a,b)=>b-a);
+  const anios=listaAnios(dshFilters.anio);
 
   
 

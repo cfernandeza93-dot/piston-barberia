@@ -34,8 +34,9 @@ const mockSrc = () => {
   return fx + '\n' + mk;
 };
 
-async function abrir({ login = true } = {}) {
+async function abrir({ login = true, fecha = null } = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  if (fecha) await page.clock.setFixedTime(new Date(fecha));
   const errores = [];
   page.on('pageerror', e => errores.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errores.push('console: ' + m.text()); });
@@ -276,6 +277,37 @@ test('Conciliación: una venta con descuento se compara con el monto ya desconta
   assert.equal((txt.match(/14\.400/g) || []).length, 4, txt); // monto y total, GetNet y sistema
   assert.doesNotMatch(txt, /16\.000/);
   assert.match(await page.textContent('tr:has(td:text-is("100003")):has-text("desc.")'), /14\.400/);
+  assert.deepEqual(errores, []);
+  await page.close();
+});
+
+test('al empezar un año nuevo se puede volver al anterior en todas las pestañas', async () => {
+  const { page, errores } = await abrir({ fecha: '2027-01-01T12:00:00' });
+  const clave = fs.readFileSync(path.join(ROOT, 'js/liquidacion.js'), 'utf8').match(/PW_LIQ = '([^']+)'/)[1];
+  const casos = [['Dashboard', 'dshSetAnio'], ['Conciliación', 'concilSetAnio'], ['Gastos', 'gastoSetAnio'], ['Arqueo', 'arqueoSetAnio'], ['Liquidación', 'liqSetAnio'], ['Historial', "hSet('anio'"]];
+  for (const [tab, fn] of casos) {
+    await page.click(`.tab-btn:has-text("${tab}")`);
+    if (tab === 'Liquidación') { await page.fill('#liqPwInput', clave); await page.press('#liqPwInput', 'Enter'); }
+    const sel = `select[onchange*="${fn}"]`;
+    await page.waitForSelector(sel);
+    await esperar(page);
+    const anios = (await page.$$eval(sel + ' option', o => o.map(x => x.value))).filter(v => +v > 0);
+    assert.deepEqual(anios, ['2027', '2026'], tab);
+    if (tab !== 'Historial') assert.equal(await page.inputValue(sel), '2027', tab);
+    await page.selectOption(sel, '2026');
+    await esperar(page);
+    assert.equal(await page.inputValue(sel), '2026', tab);
+  }
+  await page.click('.tab-btn:has-text("Conciliación")');
+  await page.waitForSelector('select[onchange*="concilSetMes"]');
+  await page.selectOption('select[onchange*="concilSetMes"]', '11');
+  await page.waitForSelector('#concilTablaWrap tr:has-text("100001")');
+  await page.click('.tab-btn:has-text("Análisis")');
+  await page.click('button:has-text("Totales")');
+  await page.waitForSelector('select[onchange*="analisisSetAnio"]');
+  await page.selectOption('select[onchange*="analisisSetAnio"]', '2026');
+  await esperar(page);
+  assert.equal(await page.inputValue('select[onchange*="analisisSetAnio"]'), '2026');
   assert.deepEqual(errores, []);
   await page.close();
 });
