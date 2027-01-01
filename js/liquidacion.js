@@ -1,5 +1,5 @@
 // Pestaña Liquidación
-import { MESES, barberos, fmtCLP, hideOverlay, listaAnios, loadCatalogos, sb, servicios, showOverlay, toast } from './core.js';
+import { MESES, barberos, fmtCLP, hideOverlay, listaAnios, loadCatalogos, sb, servicios, showOverlay, toast, usarUltimoPeriodo } from './core.js';
 
 // ============ LIQUIDACIÓN DE PAGOS ============
 const PW_LIQ = 'Pi$t0n2590';
@@ -13,6 +13,7 @@ async function loadLiquidacion(){
     return;
   }
   showOverlay();
+  await usarUltimoPeriodo(liqFiltros);
   await loadCatalogos();
   const [vRes, gRes, aRes] = await Promise.all([
     sb.rpc('get_ventas_anio_json', {p_anio: liqFiltros.anio}),
@@ -242,8 +243,8 @@ function renderLiquidacion(){
   </div>`;
 
   window._bridge.generarPDFBarbero = (nombre, idx) => generarPDFBarbero(nombre, rows[idx]);
-  window._bridge.liqSetAnio = v=>{ liqFiltros.anio=Number(v); loadLiquidacion(); };
-  window._bridge.liqSetMes  = v=>{ liqFiltros.mes=Number(v);  loadLiquidacion(); };
+  window._bridge.liqSetAnio = v=>{ liqFiltros.periodoElegido=true; liqFiltros.anio=Number(v); loadLiquidacion(); };
+  window._bridge.liqSetMes  = v=>{ liqFiltros.periodoElegido=true; liqFiltros.mes=Number(v);  loadLiquidacion(); };
   window._bridge.liqDeleteAdelanto = async id=>{
     if(!confirm('¿Eliminar este adelanto?')) return;
     showOverlay();

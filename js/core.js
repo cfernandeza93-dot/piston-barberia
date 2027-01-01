@@ -37,6 +37,16 @@ function listaAnios(...extra){
   for(let y=ANIO_INICIAL;y<=new Date().getFullYear();y++) s.add(y);
   return [...s].sort((a,b)=>b-a);
 }
+// Deja el filtro de una pestaña en el último año y mes con datos ingresados (no en el mes del calendario,
+// que al empezar el mes está vacío). Si el usuario eligió un período (periodoElegido), se respeta.
+async function usarUltimoPeriodo(filtro, tabla='ventas', conMes=true){
+  if(filtro.periodoElegido) return;
+  const {data}=await sb.from(tabla).select('fecha').lte('fecha',today()).order('fecha',{ascending:false}).limit(1);
+  const [a,m]=String(data?.[0]?.fecha||'').split('-').map(Number);
+  if(!a||!m) return;
+  filtro.anio=a;
+  if(conMes) filtro.mes=m;
+}
 function pad(n){return String(n).padStart(2,'0')}
 
 async function loadCatalogos(){
@@ -92,4 +102,4 @@ async function getXLSX(){
   return XLSX_LIB;
 }
 
-export { DIAS_ES, LOGIN_EMAIL, MESES, barberos, descargarRespaldo, fmtCLP, getXLSX, hideOverlay, listaAnios, loadCatalogos, localISODate, productos, sb, servicios, showOverlay, toast, today };
+export { DIAS_ES, LOGIN_EMAIL, MESES, barberos, descargarRespaldo, fmtCLP, getXLSX, hideOverlay, listaAnios, loadCatalogos, localISODate, productos, sb, servicios, showOverlay, toast, today, usarUltimoPeriodo };

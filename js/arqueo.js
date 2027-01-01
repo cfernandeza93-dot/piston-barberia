@@ -1,5 +1,5 @@
 // Pestaña Arqueo de Caja
-import { MESES, fmtCLP, hideOverlay, listaAnios, sb, showOverlay, toast } from './core.js';
+import { MESES, fmtCLP, hideOverlay, listaAnios, sb, showOverlay, toast, usarUltimoPeriodo } from './core.js';
 
 // ============ ARQUEO DE CAJA ============
 let arqueoFiltros = { anio: new Date().getFullYear(), mes: new Date().getMonth()+1 };
@@ -9,6 +9,7 @@ let arqueoNotasFinal = '';
 
 async function loadArqueo(){
   showOverlay();
+  await usarUltimoPeriodo(arqueoFiltros);
   const [vRes, gRes, sRes] = await Promise.all([
     sb.rpc('get_ventas_ef'),
     sb.from('gastos').select('*').eq('forma_pago','EF').order('fecha').order('created_at').range(0,4999),
@@ -260,8 +261,8 @@ function renderArqueo(ventas, gastos){
     </div>
   </div>`;
 
-  window._bridge.arqueoSetAnio = v=>{ arqueoFiltros.anio=Number(v); loadArqueo(); };
-  window._bridge.arqueoSetMes  = v=>{ arqueoFiltros.mes=Number(v);  loadArqueo(); };
+  window._bridge.arqueoSetAnio = v=>{ arqueoFiltros.periodoElegido=true; arqueoFiltros.anio=Number(v); loadArqueo(); };
+  window._bridge.arqueoSetMes  = v=>{ arqueoFiltros.periodoElegido=true; arqueoFiltros.mes=Number(v);  loadArqueo(); };
   window._bridge.arqueoToggleDet = fecha=>{
     const el=document.getElementById(`det-${fecha}`);
     if(el) el.style.display=el.style.display==='none'?'table-row':'none';

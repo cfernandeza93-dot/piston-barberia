@@ -1,5 +1,5 @@
 // Pestaña Gastos
-import { MESES, barberos, fmtCLP, hideOverlay, listaAnios, loadCatalogos, sb, showOverlay, toast, today } from './core.js';
+import { MESES, barberos, fmtCLP, hideOverlay, listaAnios, loadCatalogos, sb, showOverlay, toast, today, usarUltimoPeriodo } from './core.js';
 
 // ============ GASTOS ============
 let gastoData=[];
@@ -9,6 +9,7 @@ let gastoFiltros={ anio: new Date().getFullYear(), mes: new Date().getMonth()+1 
 
 async function loadGastos(){
   showOverlay();
+  await usarUltimoPeriodo(gastoFiltros,'gastos');
   await loadCatalogos();
   const {data}=await sb.from('gastos').select('*').order('fecha',{ascending:false});
   gastoData=data||[];
@@ -158,8 +159,8 @@ function renderGastos(){
   </div>`;
 
   window._bridge.gastoSetTab  = v=>{gastoTabActiva=v; renderGastos();};
-  window._bridge.gastoSetAnio = v=>{gastoFiltros.anio=Number(v); renderGastos();};
-  window._bridge.gastoSetMes  = v=>{gastoFiltros.mes=Number(v);  renderGastos();};
+  window._bridge.gastoSetAnio = v=>{ gastoFiltros.periodoElegido=true;gastoFiltros.anio=Number(v); renderGastos();};
+  window._bridge.gastoSetMes  = v=>{ gastoFiltros.periodoElegido=true;gastoFiltros.mes=Number(v);  renderGastos();};
 }
 
 // ---- Render rows ----
@@ -258,6 +259,9 @@ async function saveGasto(){
   hideOverlay();
   if(error){toast('Error: '+error.message,'error');return;}
   toast('✓ Registrado');
+  // Mostrar el mes del gasto recién ingresado
+  const [a,m]=fecha.split('-').map(Number);
+  gastoFiltros.anio=a; gastoFiltros.mes=m; gastoFiltros.periodoElegido=true;
   loadGastos();
 }
 

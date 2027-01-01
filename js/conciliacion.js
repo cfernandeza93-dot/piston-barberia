@@ -1,11 +1,12 @@
 // Pestaña Conciliación (GetNet)
-import { MESES, fmtCLP, getXLSX, hideOverlay, listaAnios, sb, showOverlay, toast } from './core.js';
+import { MESES, fmtCLP, getXLSX, hideOverlay, listaAnios, sb, showOverlay, toast, usarUltimoPeriodo } from './core.js';
 
 // ============ CONCILIACIÓN ============
 let concilState = { mes: new Date().getMonth()+1, anio: new Date().getFullYear(), ventasTK:[], getnetRows:[], resultados:[] };
 
 async function loadConciliacion(){
   showOverlay();
+  await usarUltimoPeriodo(concilState);
   const {data:vtk} = await sb.rpc('get_ventas_tk_anio', {p_anio: concilState.anio, p_mes: concilState.mes});
   concilState.ventasTK = vtk||[];
   // Cargar GetNet guardado para este mes
@@ -85,8 +86,8 @@ function renderConciliacion(){
     </div>
   </div>`;
 
-  window._bridge.concilSetAnio = v=>{ concilState.anio=Number(v); loadConciliacion(); };
-  window._bridge.concilSetMes  = v=>{ concilState.mes=Number(v);  loadConciliacion(); };
+  window._bridge.concilSetAnio = v=>{ concilState.periodoElegido=true; concilState.anio=Number(v); loadConciliacion(); };
+  window._bridge.concilSetMes  = v=>{ concilState.periodoElegido=true; concilState.mes=Number(v);  loadConciliacion(); };
   window._bridge.borrarGetnet  = async()=>{
     if(!confirm(`¿Borrar los datos GetNet de ${MESES[concilState.mes-1]} ${concilState.anio}?`)) return;
     showOverlay();

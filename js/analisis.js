@@ -1,6 +1,6 @@
 // Pestaña Análisis: clientes en riesgo, retención por barbero, ocupación por franja y margen real.
 // La sub-pestaña "Totales" es el análisis que existía antes (analisis_totales.js).
-import { MESES, fmtCLP, getXLSX, hideOverlay, loadCatalogos, localISODate, productos, sb, servicios, showOverlay, toast, today } from './core.js';
+import { MESES, fmtCLP, getXLSX, hideOverlay, loadCatalogos, localISODate, productos, sb, servicios, showOverlay, toast, today, usarUltimoPeriodo } from './core.js';
 import { anClientesEnRiesgo, anMargen, anOcupacion, anRecuperados, anRetencion } from './analisis_logic.js';
 import { cargarAgendaCitas, guardarAgendaCitas, olvidarAgendaCitas, traerTodo } from './agenda.js';
 import { loadAnalisisTotales } from './analisis_totales.js';
@@ -342,6 +342,7 @@ function renderOcupacion(citas) {
 
 // ---------- 7. Margen real ----------
 async function renderMargen() {
+  await usarUltimoPeriodo(anState);
   await loadCatalogos();
   const { anio, mes } = anState;
   const ini = `${anio}-${String(mes || 1).padStart(2, '0')}-01`;
@@ -407,7 +408,7 @@ async function anImportar(input) {
 }
 
 window._bridge.anVista = v => { anState.vista = v; loadAnalisis(); };
-window._bridge.anSet = (k, v) => { anState[k] = v; loadAnalisis(); };
+window._bridge.anSet = (k, v) => { anState[k] = v; if (k === 'anio' || k === 'mes') anState.periodoElegido = true; loadAnalisis(); };
 window._bridge.anRecargar = () => { anState.recargar = true; anSeg = null; loadAnalisis(); };
 window._bridge.anExportar = exportar;
 window._bridge.anExportarRec = exportarRec;

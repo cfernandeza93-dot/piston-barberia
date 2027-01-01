@@ -293,10 +293,15 @@ test('al empezar un año nuevo se puede volver al anterior en todas las pestaña
     await esperar(page);
     const anios = (await page.$$eval(sel + ' option', o => o.map(x => x.value))).filter(v => +v > 0);
     assert.deepEqual(anios, ['2027', '2026'], tab);
-    if (tab !== 'Historial') assert.equal(await page.inputValue(sel), '2027', tab);
-    await page.selectOption(sel, '2026');
-    await esperar(page);
-    assert.equal(await page.inputValue(sel), '2026', tab);
+    if (tab !== 'Historial') { // parte en el último período con datos (noviembre 2026), no en enero 2027
+      assert.equal(await page.inputValue(sel), '2026', tab);
+      assert.equal(await page.inputValue(sel.replace('SetAnio', 'SetMes')), '11', tab);
+    }
+    for (const a of ['2027', '2026']) {
+      await page.selectOption(sel, a);
+      await esperar(page);
+      assert.equal(await page.inputValue(sel), a, tab);
+    }
   }
   await page.click('.tab-btn:has-text("Conciliación")');
   await page.waitForSelector('select[onchange*="concilSetMes"]');
@@ -308,6 +313,24 @@ test('al empezar un año nuevo se puede volver al anterior en todas las pestaña
   await page.selectOption('select[onchange*="analisisSetAnio"]', '2026');
   await esperar(page);
   assert.equal(await page.inputValue('select[onchange*="analisisSetAnio"]'), '2026');
+  await page.click('button:has-text("Margen")');
+  await page.waitForSelector(`select[onchange*="anSet('mes'"]`);
+  assert.equal(await page.inputValue(`select[onchange*="anSet('mes'"]`), '11');
+  assert.deepEqual(errores, []);
+  await page.close();
+});
+
+test('el período inicial sigue al último dato ingresado, pero respeta el que elige el usuario', async () => {
+  const { page, errores } = await abrir({ fecha: '2027-01-02T12:00:00' });
+  const mes = 'select[onchange*="dshSetMes"]', anio = 'select[onchange*="dshSetAnio"]';
+  const abrirDash = async () => { await page.click('.tab-btn:has-text("Dashboard")'); await page.waitForTimeout(600); return [await page.inputValue(anio), await page.inputValue(mes)]; };
+  assert.deepEqual(await abrirDash(), ['2026', '11']);
+  await page.evaluate(() => window.__db.ventas.push({ ...window.__db.ventas[0], id: 'nueva', fecha: '2027-01-02', anio: 2027, n_mes: 1, dia: 2, cod_autorizacion: '900001' }));
+  assert.deepEqual(await abrirDash(), ['2027', '1']); // primera venta de enero
+  await page.selectOption(anio, '2026'); await page.waitForTimeout(600);
+  await page.selectOption(mes, '11'); await page.waitForTimeout(600);
+  await page.click('.tab-btn:has-text("Gastos")'); await page.waitForTimeout(300);
+  assert.deepEqual(await abrirDash(), ['2026', '11']);
   assert.deepEqual(errores, []);
   await page.close();
 });

@@ -1,5 +1,5 @@
 // Pestaña Dashboard
-import { MESES, fmtCLP, hideOverlay, listaAnios, loadCatalogos, productos, sb, servicios, showOverlay } from './core.js';
+import { MESES, fmtCLP, hideOverlay, listaAnios, loadCatalogos, productos, sb, servicios, showOverlay, usarUltimoPeriodo } from './core.js';
 
 // ============ DASHBOARD ============
 let dshFilters={anio:new Date().getFullYear(),mes:new Date().getMonth()+1};
@@ -7,6 +7,7 @@ let dshFilters={anio:new Date().getFullYear(),mes:new Date().getMonth()+1};
 async function loadDashboard(){
   document.getElementById('mainContent').innerHTML=`<div style="text-align:center;padding:40px;color:#64748B">Cargando datos...</div>`;
   showOverlay();
+  await usarUltimoPeriodo(dshFilters);
   await loadCatalogos();
   // Fetch all ventas & gastos
   // RPC que retorna JSON directo, sin límite de filas de PostgREST
@@ -219,8 +220,8 @@ async function loadDashboard(){
     if(el) el.innerHTML = renderStockBajoTabla(lista);
   };
 
-  window._bridge.dshSetAnio=v=>{dshFilters.anio=Number(v);loadDashboard()};
-  window._bridge.dshSetMes=v=>{dshFilters.mes=Number(v);loadDashboard()};
+  window._bridge.dshSetAnio=v=>{ dshFilters.periodoElegido=true;dshFilters.anio=Number(v);loadDashboard()};
+  window._bridge.dshSetMes=v=>{ dshFilters.periodoElegido=true;dshFilters.mes=Number(v);loadDashboard()};
 }
 
 export { loadDashboard };

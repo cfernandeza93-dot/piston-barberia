@@ -1,11 +1,12 @@
 // Análisis → sub-pestaña "Totales" (el análisis que existía antes)
-import { MESES, fmtCLP, hideOverlay, listaAnios, sb, showOverlay } from './core.js';
+import { MESES, fmtCLP, hideOverlay, listaAnios, sb, showOverlay, usarUltimoPeriodo } from './core.js';
 
 // ============ ANÁLISIS ============
 let analisisFiltros = { anio: new Date().getFullYear(), mes: 0 };
 
 async function loadAnalisis(){
   showOverlay();
+  await usarUltimoPeriodo(analisisFiltros,'ventas',false);
   const {data:ventasJson} = await sb.rpc('get_ventas_anio_json', {p_anio: analisisFiltros.anio});
   const ventas = ventasJson || [];
   hideOverlay();
@@ -231,8 +232,8 @@ function renderAnalisis(ventasAll){
   </div>
   `;
 
-  window._bridge.analisisSetAnio = v=>{ analisisFiltros.anio=Number(v); loadAnalisis(); };
-  window._bridge.analisisSetMes  = v=>{ analisisFiltros.mes=Number(v);  loadAnalisis(); };
+  window._bridge.analisisSetAnio = v=>{ analisisFiltros.periodoElegido=true; analisisFiltros.anio=Number(v); loadAnalisis(); };
+  window._bridge.analisisSetMes  = v=>{ analisisFiltros.periodoElegido=true; analisisFiltros.mes=Number(v);  loadAnalisis(); };
 }
 
 export { loadAnalisis as loadAnalisisTotales };
